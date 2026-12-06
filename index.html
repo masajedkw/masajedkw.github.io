@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>تحديث بيانات المسجد والعاملين</title>
+<style>body{margin:0;background:#F3F5F6;color:#14261F;font-family:system-ui,sans-serif}#boot{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-size:16px}#boot i{width:34px;height:34px;border:4px solid #D3DBD7;border-top-color:#427665;border-radius:50%;animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}#boot button{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid #427665;background:#fff;color:#427665;font-weight:700;font-size:15px}</style>
+</head>
+<body>
+<div id="boot"><i></i><div id="bootmsg">جارٍ فتح النظام…</div></div>
+<script>
+(function(){
+  var EXEC='https://script.google.com/macros/s/AKfycbyPhr7SXC49uQ2WC0f4Fuf85Xuri5UHPB2Lq4tWKcYIDAljNoVzECMZqvb0o663eMuz/exec',KEY='masajed_shell_app';
+  function call(action,payload){return fetch(EXEC,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:action,payload:payload||{}}),credentials:'omit',redirect:'follow'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})}
+  function runner(ok,fail){return {withSuccessHandler:function(f){return runner(f,fail)},withFailureHandler:function(f){return runner(ok,f)},api:function(a,p){call(a,p).then(function(r){if(ok)ok(r)},function(e){if(fail)fail({message:(e&&e.message)||'network'})})}}}
+  window.google={script:{run:runner(null,null)}};
+  var touched=false,shown=null;
+  function show(html){shown=html;document.open();document.write(html);document.close();['keydown','pointerdown','input'].forEach(function(ev){window.addEventListener(ev,function(){touched=true},true)})}
+  function get(){try{return localStorage.getItem(KEY)}catch(e){return null}}
+  function put(v){try{localStorage.setItem(KEY,v)}catch(e){}}
+  function fail(){if(shown)return;var b=document.getElementById('boot');if(b)b.innerHTML='<div>تعذر الاتصال بالنظام. تحقق من الإنترنت ثم حاول مرة أخرى.</div><button type="button" onclick="location.reload()">إعادة المحاولة</button>'}
+  var cached=get();
+  if(cached)show(cached);
+  call('__app').then(function(r){
+    if(!r||!r.ok||!r.data){fail();return}
+    if(r.data===shown)return;
+    put(r.data);
+    if(!shown)show(r.data);else if(!touched)location.reload();
+  },fail);
+})();
+</script>
+</body>
+</html>
