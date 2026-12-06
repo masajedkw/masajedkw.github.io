@@ -15,6 +15,7 @@
   function call(action,payload){return fetch(EXEC,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:action,payload:payload||{}}),credentials:'omit',redirect:'follow'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})}
   function runner(ok,fail){return {withSuccessHandler:function(f){return runner(f,fail)},withFailureHandler:function(f){return runner(ok,f)},api:function(a,p){call(a,p).then(function(r){if(ok)ok(r)},function(e){if(fail)fail({message:(e&&e.message)||'network'})})}}}
   window.google={script:{run:runner(null,null)}};
+  if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}}
   var touched=false,cached=null,started=false;
   function show(html){document.open();document.write(html);document.close();['keydown','pointerdown','input'].forEach(function(ev){window.addEventListener(ev,function(){touched=true},true)})}
   function get(){try{return localStorage.getItem(KEY)}catch(e){return null}}
