@@ -19,17 +19,23 @@
   var touched=false,cached=null,started=false;
   function show(html){document.open();document.write(html);document.close();['keydown','pointerdown','input'].forEach(function(ev){window.addEventListener(ev,function(){touched=true},true)})}
   function get(){try{return localStorage.getItem(KEY)}catch(e){return null}}
-  function put(v){try{localStorage.setItem(KEY,v)}catch(e){}}
+  function put(v){
+    try{localStorage.setItem(KEY,v);return true}
+    catch(e){return false}
+  }
   function fail(){if(cached)return;var b=document.getElementById('boot');if(b)b.innerHTML='<div>تعذر الاتصال بالنظام. تحقق من الإنترنت ثم حاول مرة أخرى.</div><button type="button" onclick="location.reload()">إعادة المحاولة</button>'}
   function start(){if(started)return;started=true;show(cached)}
   cached=get();
   if(cached){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(start,0)});else setTimeout(start,0)}
+  // A slow first request should still give the visitor a way to retry.
+  var retryTimer=cached?null:setTimeout(fail,20000);
   call('__app').then(function(r){
+    clearTimeout(retryTimer);
     if(!r||!r.ok||!r.data){fail();return}
     if(r.data===cached)return;
-    put(r.data);
-    if(!cached){cached=r.data;started=true;show(r.data)}else if(!touched)location.reload();
-  },fail);
+    var saved=put(r.data);
+    if(!cached){cached=r.data;started=true;show(r.data)}else if(saved&&!touched)location.reload();
+  },function(){clearTimeout(retryTimer);fail()});
 })();
 </script>
 </body>
