@@ -2,11 +2,35 @@
 const C='masajed-shell-v1';
 self.addEventListener('install',function(e){e.waitUntil(caches.open(C).then(function(c){return c.addAll(['./','./index.html'])}).then(function(){return self.skipWaiting()}))});
 self.addEventListener('activate',function(e){e.waitUntil(self.clients.claim())});
-self.addEventListener('fetch',function(e){
-  const r=e.request;if(r.method!=='GET')return;
-  const u=new URL(r.url),own=u.origin===location.origin,font=/(^|\.)fonts\.(googleapis|gstatic)\.com$/.test(u.hostname);
-  if(!own&&!font)return;
-  e.respondWith(caches.open(C).then(function(c){return c.match(r,{ignoreSearch:own}).then(function(hit){
-    const net=fetch(r).then(function(res){if(res&&(res.ok||res.type==='opaque'))c.put(r,res.clone());return res});
-    if(font&&hit){net.catch(function(){});return hit}
-    return net.catch(function(){if(hit)return hit;throw new Error('offline')})})}))});
+
+self.addEventListener('fetch', function(event) {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+
+  const url = new URL(request.url);
+  const own = url.origin === location.origin;
+  const font = /(^|\.)fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
+  if (!own && !font) return;
+
+  const storage = caches.open(C).catch(() => null);
+  const findSaved = () => storage.then(cache =>
+    cache ? cache.match(request, {ignoreSearch: own}).catch(() => undefined) : undefined
+  );
+  const network = fetch(request);
+  event.waitUntil(network.then(response => {
+    if (!response.ok && response.type !== 'opaque') return;
+    const copy = response.clone();
+    return storage.then(cache => cache && cache.put(request, copy));
+  }).catch(() => {}));
+
+  if (font) {
+    event.respondWith(findSaved().then(hit => hit || network));
+    return;
+  }
+
+  event.respondWith(network.catch(async error => {
+    const hit = await findSaved();
+    if (hit) return hit;
+    throw error;
+  }));
+});
